@@ -1,0 +1,116 @@
+r"""RT-05 - check the two handoff files before they go into the database.
+
+Run from the project root:
+
+    python ai_engine\check_handoff.py
+
+It reads the two files, runs the checks a database load depends on, and
+prints PASS or FAIL for each one. Exit code 0 means all checks passed.
+
+No models are needed. Anyone on the team can run it.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+CLASSIFIED = str(HERE / "output" / "classified_feedback.csv")
+FLAGS = str(ROOT / "submission" / "R5_emerging_flags.csv")
+TAXONOMY = str(ROOT / "data" / "issue_taxonomy.csv")
+
+CLS_COLS = ["feedback_id", "channel", "created_at", "store_id", "rating", "text",
+            "clean_text", "issue_type_id", "issue_type", "department", "severity",
+            "actionable", "confidence", "safety_flag", "escalate"]
+FLAG_COLS = ["as_of_week_start", "store_id", "issue_type_id", "confidence",
+             "evidence_feedback_ids"]
+SEVERITIES = {"low", "medium", "high", "critical"}
+
+results = []
+
+
+def check(name: str, ok: bool, detail: str = "") -> None:
+    results.append(ok)
+    print(f"  {'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--classified", default=CLASSIFIED)
+    ap.add_argument("--flags", default=FLAGS)
+    ap.add_argument("--taxonomy", default=TAXONOMY)
+    args = ap.parse_args()
+
+    cls = pd.read_csv(args.classified, dtype={"store_id": str, "feedback_id": str})
+    flg = pd.read_csv(args.flags, dtype={"store_id": str})
+    tax = pd.read_csv(args.taxonomy)
+
+    print(f"\n1. shape of the two files")
+    print(f"     classified rows: {len(cls)}   flags rows: {len(flg)}")
+    check("classified columns are the agreed 15", list(cls.columns) == CLS_COLS,
+          ", ".join(c for c in cls.columns if c not in CLS_COLS) or "exact")
+    check("flags columns are the agreed 5", list(flg.columns) == FLAG_COLS)
+
+    print("\n2. keys and gaps")
+    check("feedback_id is unique", cls["feedback_id"].is_unique)
+    check("no empty feedback_id", cls["feedback_id"].notna().all())
+    empty = [c for c in ["issue_type_id", "severity", "actionable"]
+             if cls[c].isna().any()]
+    check("no empty issue, severity or actionable", not empty, ", ".join(empty))
+    # A blank store_id is allowed: some channels send feedback with no store.
+    # The dashboard shows those rows as "Unknown store".
+    blanks = int(cls["store_id"].isna().sum())
+    check("store_id gaps reported (allowed)", True,
+          f"{blanks} of {len(cls)} rows have no store")
+
+    print("\n3. values are inside the allowed lists")
+    codes = set(tax["issue_type_id"].astype(str))
+    unknown = sorted(set(cls["issue_type_id"].astype(str)) - codes)
+    check("every issue code exists in the taxonomy", not unknown, ", ".join(unknown[:5]))
+    bad_sev = sorted(set(cls["severity"].astype(str)) - SEVERITIES)
+    check("severity is low, medium, high or critical", not bad_sev, ", ".join(bad_sev))
+    act = set(cls["actionable"].dropna().astype(int).unique())
+    check("actionable is only 0 or 1", act <= {0, 1}, str(sorted(act)))
+    conf = cls["confidence"].astype(float)
+    check("confidence is between 0 and 1", bool(conf.between(0, 1).all()),
+          f"{conf.min():.3f} to {conf.max():.3f}")
+
+    print("\n4. the escalate flag tells the same story as severity")
+    should = cls["escalate"].astype(bool)
+    want = cls["severity"].astype(str).isin({"high", "critical"}) | cls["safety_flag"].astype(bool)
+    check("escalate agrees with high, critical or safety", bool((should == want).all()),
+          f"{int((should != want).sum())} rows differ")
+
+    print("\n5. the alert file points at real rows")
+    unknown_str = sorted(set(flg["store_id"].astype(str)) - set(cls["store_id"].astype(str)))
+    check("every alert store exists", not unknown_str, ", ".join(unknown_str[:5]))
+    bad_code = sorted(set(flg["issue_type_id"].astype(str)) - codes)
+    check("every alert issue code is known", not bad_code, ", ".join(bad_code[:5]))
+    ni = sorted(set(flg["issue_type_id"].astype(str)) & {"NI01", "NI02", "NI03"})
+    check("no 'no issue' type is flagged", not ni)
+
+    ids = set(cls["feedback_id"].astype(str))
+    evidence = flg["evidence_feedback_ids"].fillna("").astype(str)
+    missing = 0
+    for cell in evidence:
+        for fid in filter(None, cell.split(";")):
+            if fid.strip() not in ids:
+                missing += 1
+    check("every evidence id exists in the feedback table", missing == 0, f"{missing} missing")
+
+    print("\n6. the week column can be used as a date")
+    weeks = pd.to_datetime(flg["as_of_week_start"], errors="coerce")
+    check("every week start is a real date", weeks.notna().all())
+    check("every week start is a Monday", bool((weeks.dt.dayofweek == 0).all()))
+
+    ok = all(results)
+    print(f"\n{'ALL CHECKS PASSED' if ok else 'SOME CHECKS FAILED'} "
+          f"({sum(results)}/{len(results)})\n")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

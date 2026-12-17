@@ -1,0 +1,15 @@
+RT-05 handoff kit
+=================
+
+1. Unzip this folder into your project root, so that the files land in
+   ai_engine\ and ai_engine\handoff\.
+2. Open a terminal in the project root. Activate your environment.
+3. Run:
+
+       python ai_engine\make_handoff_zip.py
+
+   It checks the two output files first. If all 16 checks pass, it writes
+   handoff_member2.zip in the project root.
+4. Send handoff_member2.zip to Member 2. They start with START_HERE.md.
+
+If a check fails, the script stops and says what is wrong. Tell Member 1.

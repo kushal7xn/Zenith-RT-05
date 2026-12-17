@@ -1,0 +1,12 @@
+r5env/
+ai_engine_backup_v1/
+__pycache__/
+*.pyc
+data/
+sample_submission/
+*.zip
+classified_feedback.csv
+emerging_flags.csv
+.venv/
+.env
+node_modules/
