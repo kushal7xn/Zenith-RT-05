@@ -78,7 +78,7 @@ An alert means: this store and this issue moved above its own normal level, or s
 python check_handoff.py --classified data/classified_feedback.csv --flags data/emerging_flags.csv --taxonomy data/issue_taxonomy.csv
 ```
 
-It prints 16 lines of PASS or FAIL. The last line must say `ALL CHECKS PASSED`. If not, stop and tell Member 1. Do not load broken data.
+It prints validation checks for the output and alert evidence. The last line must say `ALL CHECKS PASSED`. If not, stop and tell Member 1. Do not load broken data.
 
 ---
 

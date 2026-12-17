@@ -21,6 +21,7 @@ ROOT = HERE.parent
 CLASSIFIED = str(HERE / "output" / "classified_feedback.csv")
 FLAGS = str(ROOT / "submission" / "R5_emerging_flags.csv")
 TAXONOMY = str(ROOT / "data" / "issue_taxonomy.csv")
+STORES = str(ROOT / "data" / "store_master.csv")
 
 CLS_COLS = ["feedback_id", "channel", "created_at", "store_id", "rating", "text",
             "clean_text", "issue_type_id", "issue_type", "department", "severity",
@@ -37,16 +38,33 @@ def check(name: str, ok: bool, detail: str = "") -> None:
     print(f"  {'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""))
 
 
+def evidence_belongs_to_store(evidence: pd.Series, flagged_store: str, localities: dict) -> bool:
+    store_id = "" if pd.isna(evidence["store_id"]) else str(evidence["store_id"]).strip().upper()
+    flagged_store = str(flagged_store).strip().upper()
+    if store_id:
+        return store_id == flagged_store
+    locality = localities.get(flagged_store, "")
+    text = "" if pd.isna(evidence["text"]) else str(evidence["text"]).lower()
+    return bool(locality) and locality in text
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--classified", default=CLASSIFIED)
     ap.add_argument("--flags", default=FLAGS)
     ap.add_argument("--taxonomy", default=TAXONOMY)
+    ap.add_argument("--stores", default=STORES)
     args = ap.parse_args()
 
     cls = pd.read_csv(args.classified, dtype={"store_id": str, "feedback_id": str})
     flg = pd.read_csv(args.flags, dtype={"store_id": str})
     tax = pd.read_csv(args.taxonomy)
+    stores = pd.read_csv(args.stores, dtype=str, keep_default_na=False)
+    localities = {
+        row.store_id.strip().upper(): row.store_name.split(" ", 2)[2].lower()
+        for row in stores.itertuples()
+        if len(row.store_name.split(" ", 2)) == 3
+    }
 
     print(f"\n1. shape of the two files")
     print(f"     classified rows: {len(cls)}   flags rows: {len(flg)}")
@@ -111,7 +129,7 @@ def main() -> int:
             evidence = evidence_by_id.loc[fid]
             week = pd.Timestamp(row.as_of_week_start)
             created = pd.Timestamp(evidence["created_at"])
-            same_store = pd.isna(evidence["store_id"]) or str(evidence["store_id"]) == str(row.store_id)
+            same_store = evidence_belongs_to_store(evidence, row.store_id, localities)
             same_week = created.normalize() >= week and created.normalize() <= week + pd.Timedelta(days=6)
             same_issue = str(evidence["issue_type_id"]) == str(row.issue_type_id)
             if same_store and same_week and same_issue:
