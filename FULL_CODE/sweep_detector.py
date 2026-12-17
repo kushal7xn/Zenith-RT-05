@@ -106,6 +106,11 @@ def main() -> None:
     print("\nSAME, ONLY SETS THAT CATCH IT NO LATER THAN ONE WEEK AFTER NAIVE")
     print(near.head(20).to_string(index=False))
 
+    early = table[(table["caught"] != "MISSED") & (table["lead"].fillna(-99) >= 1)]
+    early = early.sort_values(["flags", "lead"], ascending=[True, False])
+    print("\nSETS WITH LEAD +1 OR MORE (fewest flags first)")
+    print(early.head(20).to_string(index=False))
+
     print("\nCURRENT DEFAULTS")
     p = SimpleNamespace(**DEFAULTS)
     total, hits = score(df, counts, words, totals, weeks, names, p, incidents)

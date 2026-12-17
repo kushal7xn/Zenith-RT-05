@@ -69,6 +69,8 @@ Cross-check precision:
 
 - Of rows marked actionable, `99.9%` were truly actionable.
 - Of rows marked actionable and high/critical, `100.0%` were truly actionable.
+- The tuned detector cross-check has `21` flags total and `25.0%` public flag precision.
+- The public worked incident is detected `1` week before the naive detector.
 
 Severity floors come from `data/issue_taxonomy.csv`. NI01–NI03 are forced to actionable `0`.
 

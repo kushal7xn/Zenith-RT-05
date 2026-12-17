@@ -56,12 +56,12 @@ NON_ISSUE = {"NI01", "NI02", "NI03"}
 DEFAULTS = {
     "lookback": 8,          # weeks of history for the baseline
     "first_index": 4,       # need four weeks of history before any flag
-    "max_flags": 3,         # alert rows per week
-    "min_reports": 3,       # rule A: reports this week
-    "min_z": 3.0,           # rule A: z-score against the lookback weeks
+    "max_flags": 1,         # alert rows per week
+    "min_reports": 2,       # rule A: reports this week
+    "min_z": 4.0,           # rule A: z-score against the lookback weeks
     "min_rate": 0.0,        # rule A: reports per 1000 store rows (0 = off)
     "min_words": 2,         # rule B: word hits this week
-    "word_history": 1.0,    # rule B: mean word hits per week in the lookback
+    "word_history": 0.5,    # rule B: mean word hits per week in the lookback
 }
 
 # Words that point to a physical or safety problem, per issue type.
