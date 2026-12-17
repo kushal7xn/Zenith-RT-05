@@ -92,14 +92,40 @@ def main() -> int:
     ni = sorted(set(flg["issue_type_id"].astype(str)) & {"NI01", "NI02", "NI03"})
     check("no 'no issue' type is flagged", not ni)
 
-    ids = set(cls["feedback_id"].astype(str))
-    evidence = flg["evidence_feedback_ids"].fillna("").astype(str)
-    missing = 0
-    for cell in evidence:
-        for fid in filter(None, cell.split(";")):
-            if fid.strip() not in ids:
-                missing += 1
-    check("every evidence id exists in the feedback table", missing == 0, f"{missing} missing")
+    evidence_by_id = cls.set_index("feedback_id")
+    evidence_bad = 0
+    evidence_too_few = 0
+    for row in flg.itertuples(index=False):
+        ids = list(dict.fromkeys(
+            fid.strip()
+            for fid in str(row.evidence_feedback_ids).replace(",", ";").split(";")
+            if fid.strip()
+        ))
+        if len(ids) < 2:
+            evidence_too_few += 1
+        good = 0
+        for fid in ids:
+            if fid not in evidence_by_id.index:
+                evidence_bad += 1
+                continue
+            evidence = evidence_by_id.loc[fid]
+            week = pd.Timestamp(row.as_of_week_start)
+            created = pd.Timestamp(evidence["created_at"])
+            same_store = pd.isna(evidence["store_id"]) or str(evidence["store_id"]) == str(row.store_id)
+            same_week = created.normalize() >= week and created.normalize() <= week + pd.Timedelta(days=6)
+            same_issue = str(evidence["issue_type_id"]) == str(row.issue_type_id)
+            if same_store and same_week and same_issue:
+                good += 1
+            else:
+                evidence_bad += 1
+        if good < 2:
+            evidence_too_few += 1
+    check("each alert has at least 2 valid evidence ids",
+          evidence_too_few == 0,
+          f"{evidence_too_few} alerts have fewer than 2 valid ids")
+    check("evidence ids match store, week, and issue",
+          evidence_bad == 0,
+          f"{evidence_bad} invalid evidence id occurrences")
 
     print("\n6. the week column can be used as a date")
     weeks = pd.to_datetime(flg["as_of_week_start"], errors="coerce")

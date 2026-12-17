@@ -1,9 +1,9 @@
 -- RT-05: run these after the import. The expected answer is in the comment.
 
--- 1. row counts must be 39769 and 66
+-- 1. row counts: 39769 classified feedback rows and 21 tuned emerging flags
 select (select count(*) from feedback)       as feedback_rows,
        (select count(*) from emerging_flags) as flag_rows;
--- expected: 39769 | 66
+-- expected: 39769 | 21
 
 -- 2. no gaps in the columns the dashboard needs
 select count(*) as rows_with_gaps
@@ -32,11 +32,11 @@ from emerging_flags
 where issue_type_id in ('NI01', 'NI02', 'NI03');
 -- expected: 0
 
--- 6. at most 3 flags per week
+-- 6. at most 1 flag per week under the tuned detector limits
 select as_of_week_start, count(*) as flags
 from emerging_flags
 group by as_of_week_start
-having count(*) > 3;
+having count(*) > 1;
 -- expected: no rows
 
 -- 7. the priority view works: what to fix first in one store

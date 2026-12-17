@@ -11,7 +11,7 @@ You do not need Python, the models, or any script from Member 1. Only CSV files 
 | File | Rows | What it is |
 |---|---|---|
 | `data/classified_feedback.csv` | 39,769 | One row per complaint, with its category, severity, priority and department. The main table. |
-| `data/emerging_flags.csv` | 66 | The weekly alerts. One row per week, store and issue. |
+| `data/emerging_flags.csv` | 21 | The weekly alerts. One row per week, store and issue. |
 | `data/issue_taxonomy.csv` | 33 | The official list of categories. Use it for names. Copy only, do not edit. |
 | `data/store_master.csv` | all stores | Store ids and names. Copy only. |
 | `check_handoff.py` | - | A checker. Run it before you load. It prints PASS or FAIL. |
