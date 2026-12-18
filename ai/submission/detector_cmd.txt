@@ -1,0 +1,1 @@
+python ai/detect.py --feedback {feedback} --as-of {asof} --out {out}

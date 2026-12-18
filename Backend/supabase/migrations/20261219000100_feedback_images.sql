@@ -1,0 +1,5 @@
+-- Private Supabase Storage bucket for StorePulse feedback photos.
+-- Already created via Supabase Storage API (`feedback-images`, public=false, 10 MB max,
+-- allowed MIME types: image/jpeg, image/png, image/webp, image/bmp).
+-- Objects are stored under `items/{feedback_id}` and served exclusively via
+-- short-lived signed URLs issued by FastAPI after role & scope checks.

@@ -1,0 +1,26 @@
+{
+  "issue": {
+    "cv_macro_f1": 0.927,
+    "cv_weighted_f1": 0.9367,
+    "temperature": 0.25,
+    "temporal_macro_f1": 0.9155,
+    "temporal_weighted_f1": 0.9272
+  },
+  "severity": {
+    "cv_macro_f1": 0.8436,
+    "cv_weighted_f1": 0.9232,
+    "temperature": 0.2958,
+    "temporal_macro_f1": 0.7546,
+    "temporal_weighted_f1": 0.924
+  },
+  "actionable": {
+    "cv_macro_f1": 0.916,
+    "cv_weighted_f1": 0.9191,
+    "temperature": 0.2712,
+    "temporal_macro_f1": 0.8964,
+    "temporal_weighted_f1": 0.8987,
+    "temporal_actionable_1_f1": 0.9133,
+    "cv_actionable_1_f1": 0.9327
+  },
+  "store_grouped_issue_macro_f1": 0.8802
+}
